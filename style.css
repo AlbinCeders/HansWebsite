@@ -47,6 +47,8 @@ b, .bar, .controls button { font: 700 10.5px/1.25 var(--sans); letter-spacing: 0
 .frame, .screen { grid-area: 1 / 1; position: relative; width: min(100vw - var(--sides), (var(--line) * var(--k) - var(--less)) * var(--ratio, 1.7778)); aspect-ratio: var(--ratio, 1.7778); overflow: hidden; }
 .frame { background: #ededed center / cover no-repeat; opacity: 0; transition: opacity var(--fade) ease-in-out; }
 .frame.is-on { opacity: 1; }
+/* Thin frame around the film, drawn on top so it never changes the film's size. */
+.frame::after, [data-view="film"] .screen::after { content: ""; position: absolute; inset: 0; z-index: 1; border: 1px solid var(--ink); pointer-events: none; }
 .frame video { opacity: 0; }
 .frame.is-on video { transition: opacity .6s; }
 .frame.has-video video { opacity: 1; }
