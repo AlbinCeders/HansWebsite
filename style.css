@@ -1,131 +1,103 @@
+@font-face { font-family: "Inter Figma"; src: url("assets/fonts/Inter-Bold.woff2") format("woff2"); font-weight: 700; font-display: block; }
+@font-face { font-family: "Inter Figma"; src: url("assets/fonts/Inter-Light.woff2") format("woff2"); font-weight: 300; font-display: block; }
+
+/* --line = distance from the top of the window to the line. Everything hangs on it.
+   --k, --less and --sides set the film's size: small on the canvas, large when opened. */
+@property --line { syntax: "<length>"; inherits: true; initial-value: 400px; }
+@property --less { syntax: "<length>"; inherits: true; initial-value: 0px; }
+@property --sides { syntax: "<length>"; inherits: true; initial-value: 0px; }
+@property --k { syntax: "<number>"; inherits: true; initial-value: 1; }
+
 :root {
-  --bg: #ffffff;
-  --text: #111;
-  --muted: #6f6b63;
+  --ink: #000;
+  --grey: #6b6b6b;
   --accent: #8f1c12;
-  --page-x: 14px;
-  --font-inter: "Inter Figma", Arial, Helvetica, sans-serif;
-}
-
-@font-face {
-  font-family: "Inter Figma";
-  src: url("assets/fonts/Inter-Black.woff2") format("woff2");
-  font-style: normal;
-  font-weight: 900;
-  font-display: block;
-}
-
-@font-face {
-  font-family: "Inter Figma";
-  src: url("assets/fonts/Inter-Bold.woff2") format("woff2");
-  font-style: normal;
-  font-weight: 700;
-  font-display: block;
+  --pad: 8px;
+  --gap: 8px;
+  --cols: 5;
+  --sans: "Inter Figma", Arial, Helvetica, sans-serif;
 }
 
 * { box-sizing: border-box; }
-html { scroll-behavior: smooth; }
-body { margin: 0; background: var(--bg); color: var(--text); font-family: var(--font-inter); font-size: 12px; font-weight: 900; font-synthesis: none; line-height: normal; letter-spacing: 0; -webkit-font-smoothing: antialiased; }
+body { margin: 0; background: #fff; color: var(--ink); font: 300 11px/1.25 var(--sans); font-synthesis: none; -webkit-font-smoothing: antialiased; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+p, ul { margin: 0; padding: 0; list-style: none; }
 a { color: inherit; text-decoration: none; }
-a:hover { opacity: .58; }
-button { color: inherit; font: inherit; }
+button { padding: 0; border: 0; background: none; color: inherit; font: inherit; letter-spacing: inherit; text-align: left; cursor: pointer; }
+b, .bar, .controls button { font: 700 10.5px/1.25 var(--sans); letter-spacing: 0; }
+:focus-visible { outline: 1px solid var(--accent); outline-offset: 3px; }
+.sr { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); }
+.grid { display: grid; grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); column-gap: var(--gap); padding-inline: var(--pad); }
 
-#info { scroll-margin-top: 0; }
+.home { --move: .9s cubic-bezier(.7, 0, .15, 1); position: fixed; inset: 0; overflow: clip; --line: 60svh; --k: .56; --less: 0px; --sides: 54vw; transition: --line var(--move), --k var(--move), --less var(--move), --sides var(--move); }
+.home.is-intro { --line: calc(100svh - 1px); }
+.home[data-view="film"] { --line: calc(100svh - 64px); --k: 1; --less: 88px; --sides: 16px; }
 
-/* Work: one full white screen with the work list. Hovering a row's text fades that project's film
-   in behind the list (script.js picks the film), turns the row red and greys the others. */
-:root { --serif: "EB Garamond", "Times New Roman", Times, serif; }
-.reel { position: relative; height: 100svh; min-height: 560px; overflow: hidden; background: var(--bg); color: var(--text); }
-.reel-media, .reel-video { position: absolute; inset: 0; }
-.reel-media { opacity: 0; transition: opacity .45s ease; }
-.reel-video { width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity .45s ease; }
-.reel-video.is-active { opacity: 1; }
-.reel:has(.work-row span:hover, .work-row:focus-visible) .reel-media { opacity: .45; }
+/* ---------- Top bar ---------- */
+.bar { position: absolute; inset: 0 0 auto; z-index: 5; display: flex; align-items: flex-start; gap: 20px; padding-inline: var(--pad); }
+.bar a { padding-block: 10px; }
+.bar-logo { margin-right: auto; }
+.bar-logo img { display: block; width: 58px; height: auto; }
+.bar a[aria-current]:not(.bar-logo) { color: var(--accent); }
+@media (hover: hover) { a:hover, .controls button:hover { color: var(--accent); } }
 
-/* Placement over the film (% of the screen, from the layout sketch): logo to the left, list to the right of centre. */
-.pos-logo { left: 15.7%; top: 45.2%; width: 10.8%; height: 9.3%; }
-.pos-list { left: 38.2%; top: 25.8%; width: 49.9%; height: 48.1%; }
+/* ---------- The white canvas ---------- */
+.stage { position: absolute; inset: 0 0 auto; height: var(--line); }
+.show { position: absolute; inset: 0 var(--pad); display: grid; place-items: center; opacity: 0; transition: opacity .25s; pointer-events: none; }
+.is-showing .show, [data-view="film"] .show { opacity: 1; }
+.screen { position: relative; width: min(100vw - var(--sides), (var(--line) * var(--k) - var(--less)) * var(--ratio, 1.7778)); aspect-ratio: var(--ratio, 1.7778); background: #ededed center / cover no-repeat; overflow: hidden; }
+.screen video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.film { opacity: 0; transition: opacity .3s; }
+[data-view="film"] .film.is-ready { opacity: 1; }
+[data-view="film"] .screen { pointer-events: auto; cursor: pointer; }
 
-.reel-logo-box { position: absolute; z-index: 3; display: grid; place-items: center; }
-.reel-logo-box:hover { opacity: 1; }
-.reel-logo { display: block; width: 86%; aspect-ratio: 390 / 141; background: var(--text); -webkit-mask: url("assets/hans-logo.svg") center / contain no-repeat; mask: url("assets/hans-logo.svg") center / contain no-repeat; }
+/* Thin line; the hit area around it is taller so it is easy to grab in a film. */
+.line { position: absolute; left: var(--pad); right: var(--pad); bottom: 0; height: 25px; pointer-events: none; }
+.line::before, .line i { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 1px; background: #000; }
+[data-view="film"] .line { pointer-events: auto; cursor: pointer; touch-action: none; }
+[data-view="film"] .line::before { background: #c4c4c4; }
+[data-view="film"] .line i { height: 2px; transform: scaleX(var(--played, 0)); transform-origin: left; }
 
-/* Work list: two columns, Client and Service. */
-.work-table { position: absolute; z-index: 2; display: flex; flex-direction: column; padding: clamp(14px, 1.5vw, 30px) clamp(14px, 1.35vw, 28px); pointer-events: none; }
-.work-head, .work-row { display: grid; grid-template-columns: 38fr 62fr; column-gap: 2vw; }
-.work-head { margin-bottom: clamp(14px, 2.4svh, 34px); font-family: Arial, Helvetica, sans-serif; font-size: clamp(10px, .7vw, 13px); font-weight: 400; letter-spacing: .01em; opacity: .75; transition: color .3s ease; }
-.work-list { margin: 0; padding: 0; list-style: none; }
-.work-row { width: 100%; padding: 0; border: 0; background: none; color: var(--text); cursor: pointer; text-align: left; font-family: var(--serif); font-size: clamp(15px, 1.35vw, 28px); font-weight: 400; line-height: 1.6; letter-spacing: 0; transition: color .3s ease, opacity .3s ease; }
-.work-row span { justify-self: start; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; pointer-events: auto; }
-/* Only the text itself reacts: the gaps between and after the words do nothing. */
-.work-row { pointer-events: none; }
-/* While a row is hovered: the film fades in, the other rows turn grey, the hovered row goes red italic. */
-.reel:has(.work-row span:hover, .work-row:focus-visible) .work-row { opacity: .38; }
-.reel .work-row:has(span:hover), .reel .work-row:focus-visible { color: var(--accent) !important; opacity: 1 !important; font-style: italic; outline: none; }
+/* ---------- Below the line: drifting columns ---------- */
+.columns { position: absolute; inset: var(--line) var(--pad) 0; display: grid; grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); gap: var(--gap); overflow: clip; touch-action: none; transition: opacity .35s; }
+.home:not([data-view="work"]) .columns { opacity: 0; visibility: hidden; transition: opacity .25s, visibility 0s .25s; }
+.strip { will-change: transform; }
+.item { padding-bottom: 22px; }
+.item button { display: block; width: 100%; -webkit-user-select: none; user-select: none; }
+.item img { display: block; width: 100%; object-fit: cover; margin-bottom: 6px; background: #ededed; -webkit-user-drag: none; }
+.item b, .item span { display: block; }
+.item.is-on b, .item.is-on span { color: var(--accent); }
+.item button:focus-visible { outline-offset: -1px; }
 
-.reel-logo-box:focus-visible { outline: 2px solid var(--text); outline-offset: 4px; }
-.video-modal-close:focus-visible { outline: 2px solid #fff; outline-offset: 4px; }
+/* ---------- Below the line: film controls ---------- */
+.controls { position: absolute; inset: var(--line) 0 auto; padding-top: 10px; align-items: start; opacity: 0; visibility: hidden; transition: opacity .3s, visibility 0s .3s; }
+[data-view="film"] .controls { opacity: 1; visibility: visible; transition: opacity .45s .35s; }
+.controls p:first-child > * { display: block; }
+.controls-note, .controls i { color: var(--grey); font-style: normal; }
+.controls p:first-child i { display: none; }
+.controls button { justify-self: start; padding: 12px 12px 12px 0; margin-top: -12px; }
+.controls-end { display: flex; justify-content: space-between; }
+.controls-end button:last-child { padding-right: 0; }
+.time { font-variant-numeric: tabular-nums lining-nums; }
+
+/* ---------- About: text centred on the canvas, big logo where the columns were ---------- */
+.about { position: absolute; inset: 0 var(--pad); display: grid; align-content: center; justify-items: center; row-gap: 1.08em; text-align: center; opacity: 0; visibility: hidden; transition: opacity .25s, visibility 0s .25s; }
+.about p { max-width: 330px; text-wrap: balance; }
+.logo { position: absolute; left: var(--pad); top: calc(var(--line) + 14px); width: calc(100% - 2 * var(--pad)); height: calc(100svh - var(--line) - 28px); object-fit: contain; opacity: 0; visibility: hidden; transition: opacity .25s, visibility 0s .25s; }
+[data-view="about"] .about, [data-view="about"] .logo { opacity: 1; visibility: visible; transition: opacity .45s .25s; }
+
+@media (max-width: 1099px) {
+  :root { --cols: 4; }
+  .controls-note { display: none; }
+  .controls p:first-child i { display: block; }
+}
+@media (max-width: 699px) {
+  :root { --cols: 2; }
+  .home { --line: 40svh; }
+  .home[data-view="film"] { --line: calc(100svh - 124px); }
+  .controls { row-gap: 10px; }
+  .controls .time { text-align: right; grid-area: 1 / 2; }
+  .controls button { padding-block: 16px; margin-top: -8px; }
+}
 @media (prefers-reduced-motion: reduce) {
-  html { scroll-behavior: auto; }
-  *, *::before, *::after { transition-duration: .01ms !important; }
+  *, *::before, *::after { transition-duration: .01ms !important; transition-delay: 0s !important; }
 }
-
-.info-section { display: grid; grid-template-columns: 1fr 1fr; align-content: start; column-gap: 3vw; min-height: calc(100svh - 48px); padding: 30svh 5.1vw 80px; }
-.about-logo { grid-column: 1; align-self: stretch; justify-self: stretch; width: 100%; max-width: none; height: 100%; object-fit: contain; object-position: right center; padding-right: 2vw; }
-.about-content { grid-column: 2; align-self: start; max-width: 560px; font-family: var(--font-inter); font-size: clamp(16px, 1.05vw, 21px); font-weight: 900; line-height: 1.04; letter-spacing: -.03em; }
-.about-content { display: flex; flex-direction: column; gap: .8em; }
-.about-content p { margin: 0; }
-.about-content a { text-decoration: none; }
-/* Footer stays on screen on the whole page: email left, About/Work centre, © right. */
-.site-footer { position: fixed; inset: auto 0 0; z-index: 10; display: grid; grid-template-columns: 1fr auto 1fr; align-items: end; gap: 24px; padding: 14px 5.1vw 20px; font-size: 11px; }
-.footer-toggle { justify-self: center; }
-.footer-right { justify-self: end; }
-.site-footer a { transition: color .18s ease; }
-@media (hover: hover) { .site-footer a:hover { opacity: 1; color: var(--accent); } }
-.site-footer a:focus-visible { color: var(--accent); }
-
-.video-modal { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; padding: 5vw; background: rgba(0, 0, 0, .94); }
-.video-modal[hidden] { display: none; }
-.video-modal-content { width: min(100%, 1280px); display: grid; gap: 14px; color: #fff; }
-.video-modal-title { margin: 0; font-family: var(--font-inter); font-size: clamp(16px, 1.43vw, 27px); font-weight: 900; line-height: normal; letter-spacing: 0; }
-.video-modal-player { display: block; width: 100%; max-height: 70svh; background: #000; }
-.video-modal-info { margin: 0; display: flex; flex-wrap: wrap; gap: 6px clamp(24px, 3vw, 56px); font-family: Arial, Helvetica, sans-serif; font-size: clamp(9px, .75vw, 12px); font-weight: 400; line-height: 1.15; letter-spacing: 0; }
-.video-modal-info div { display: flex; gap: 8px; }
-.video-modal-info dt { opacity: .5; }
-.video-modal-info dd { margin: 0; }
-.video-modal-info [hidden], .video-modal-note[hidden] { display: none; }
-.video-modal-note { margin: -6px 0 0; font-family: Arial, Helvetica, sans-serif; font-size: clamp(9px, .75vw, 12px); font-weight: 400; line-height: 1.15; opacity: .5; }
-.video-modal-close { position: fixed; top: 18px; right: 5.1vw; padding: 0; border: 0; background: none; color: #fff; cursor: pointer; }
-
-@media (max-width: 760px) {
-  :root { --page-x: 10px; }
-  /* Mobile: logo on top, list full width below it. */
-  .pos-logo { left: 30%; top: 8%; width: 40%; height: 8%; }
-  .pos-list { left: 4%; top: 30%; width: 92%; height: 46%; }
-  .work-head, .work-row { grid-template-columns: 1fr 1.4fr; column-gap: 4vw; }
-  .work-row { font-size: 16px; line-height: 1.6; }
-  .work-row span { white-space: normal; }
-  /* Mobile: logo sits above the text, full width, text below it. */
-  .info-section { grid-template-columns: 1fr; row-gap: 28px; min-height: calc(100svh - 44px); padding: 22svh 5vw 70px; }
-  .about-logo { grid-column: 1; align-self: start; height: auto; padding-right: 0; object-position: left center; }
-  .about-content { grid-column: 1; max-width: 100%; font-size: 18px; line-height: 1.04; letter-spacing: -.025em; }
-  .site-footer { font-size: 10px; }
-  .video-modal { padding: 10px; }
-  .video-modal-close { top: 12px; right: 14px; }
-}
-
-/* Desktop: the text block is centred vertically on the HANS logo.
-   The -.157em trims Inter's built-in space above/below a line (line-height 1.04). */
-@media (min-width: 761px) {
-  .about-logo { align-self: center; height: auto; }
-  .about-content { align-self: center; gap: 1.2em; }
-  .about-content p:first-child { margin-top: -.157em; }
-  .about-content p:last-child { margin-bottom: -.157em; }
-}
-
-/* Info text: only the email address turns red on hover. */
-.about-content a { transition: color .18s ease; }
-@media (hover: hover) {
-  .about-content a:hover { opacity: 1; color: var(--accent); }
-}
-.about-content a:focus-visible { color: var(--accent); }
