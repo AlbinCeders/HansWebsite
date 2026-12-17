@@ -15,6 +15,7 @@
   --pad: 8px;
   --gap: 8px;
   --cols: 5;
+  --fade: 1.2s; /* how slowly films fade in, out and into each other on the canvas */
   --sans: "Inter Figma", Arial, Helvetica, sans-serif;
 }
 
@@ -33,19 +34,23 @@ b, .bar, .controls button { font: 700 10.5px/1.25 var(--sans); letter-spacing: 0
 .home[data-view="film"] { --line: calc(100svh - 64px); --k: 1; --less: 88px; --sides: 16px; }
 
 /* ---------- Top bar ---------- */
-.bar { position: absolute; inset: 0 0 auto; z-index: 5; display: flex; align-items: flex-start; gap: 20px; padding-inline: var(--pad); }
+.bar { position: absolute; inset: 0 0 auto; z-index: 5; display: grid; grid-template-columns: 1fr auto 1fr; padding-inline: var(--pad); }
+.bar-work { justify-self: start; }
+.bar-about { justify-self: end; }
 .bar a { padding-block: 10px; }
-.bar-logo { margin-right: auto; }
-.bar-logo img { display: block; width: 58px; height: auto; }
-.bar a[aria-current]:not(.bar-logo) { color: var(--accent); }
+.bar a[aria-current] { color: var(--accent); }
 @media (hover: hover) { a:hover, .controls button:hover { color: var(--accent); } }
 
 /* ---------- The white canvas ---------- */
 .stage { position: absolute; inset: 0 0 auto; height: var(--line); }
-.show { position: absolute; inset: 0 var(--pad); display: grid; place-items: center; opacity: 0; transition: opacity .25s; pointer-events: none; }
-.is-showing .show, [data-view="film"] .show { opacity: 1; }
-.screen { position: relative; width: min(100vw - var(--sides), (var(--line) * var(--k) - var(--less)) * var(--ratio, 1.7778)); aspect-ratio: var(--ratio, 1.7778); background: #ededed center / cover no-repeat; overflow: hidden; }
-.screen video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.show { position: absolute; inset: 0 var(--pad); display: grid; place-items: center; pointer-events: none; }
+.frame, .screen { grid-area: 1 / 1; position: relative; width: min(100vw - var(--sides), (var(--line) * var(--k) - var(--less)) * var(--ratio, 1.7778)); aspect-ratio: var(--ratio, 1.7778); overflow: hidden; }
+.frame { background: #ededed center / cover no-repeat; opacity: 0; transition: opacity var(--fade) ease-in-out; }
+.frame.is-on { opacity: 1; }
+.frame video { opacity: 0; }
+.frame.is-on video { transition: opacity .6s; }
+.frame.has-video video { opacity: 1; }
+.frame video, .screen video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .film { opacity: 0; transition: opacity .3s; }
 [data-view="film"] .film.is-ready { opacity: 1; }
 [data-view="film"] .screen { pointer-events: auto; cursor: pointer; }
@@ -59,7 +64,7 @@ b, .bar, .controls button { font: 700 10.5px/1.25 var(--sans); letter-spacing: 0
 
 /* ---------- Below the line: drifting columns ---------- */
 .columns { position: absolute; inset: var(--line) var(--pad) 0; display: grid; grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); gap: var(--gap); overflow: clip; touch-action: none; transition: opacity .35s; }
-.home:not([data-view="work"]) .columns { opacity: 0; visibility: hidden; transition: opacity .25s, visibility 0s .25s; }
+[data-view="film"] .columns { opacity: 0; visibility: hidden; transition: opacity .25s, visibility 0s .25s; }
 .strip { will-change: transform; }
 .item { padding-bottom: 22px; }
 .item button { display: block; width: 100%; -webkit-user-select: none; user-select: none; }
@@ -79,11 +84,13 @@ b, .bar, .controls button { font: 700 10.5px/1.25 var(--sans); letter-spacing: 0
 .controls-end button:last-child { padding-right: 0; }
 .time { font-variant-numeric: tabular-nums lining-nums; }
 
-/* ---------- About: text centred on the canvas, big logo where the columns were ---------- */
-.about { position: absolute; inset: 0 var(--pad); display: grid; align-content: center; justify-items: center; row-gap: 1.08em; text-align: center; opacity: 0; visibility: hidden; transition: opacity .25s, visibility 0s .25s; }
-.about p { max-width: 330px; text-wrap: balance; }
-.logo { position: absolute; left: var(--pad); top: calc(var(--line) + 14px); width: calc(100% - 2 * var(--pad)); height: calc(100svh - var(--line) - 28px); object-fit: contain; opacity: 0; visibility: hidden; transition: opacity .25s, visibility 0s .25s; }
-[data-view="about"] .about, [data-view="about"] .logo { opacity: 1; visibility: visible; transition: opacity .45s .25s; }
+/* ---------- About: logo and text centred on the canvas, the columns keep rolling below ---------- */
+.about { position: absolute; inset: 0 var(--pad); display: flex; align-items: center; justify-content: center; gap: 48px; text-align: center; opacity: 0; visibility: hidden; transition: opacity .25s, visibility 0s .25s; }
+.about img { display: block; flex: none; width: 32vw; height: auto; }
+.about div { display: grid; row-gap: 1.08em; }
+[data-view="about"] .about { opacity: 1; visibility: visible; transition: opacity .8s .3s; }
+/* The text steps aside while a film from the list is shown. */
+[data-view="about"].is-showing .about { opacity: 0; transition: opacity .5s; }
 
 @media (max-width: 1099px) {
   :root { --cols: 4; }
@@ -94,6 +101,8 @@ b, .bar, .controls button { font: 700 10.5px/1.25 var(--sans); letter-spacing: 0
   :root { --cols: 2; }
   .home { --line: 40svh; }
   .home[data-view="film"] { --line: calc(100svh - 124px); }
+  .about { flex-direction: column; gap: 22px; padding-top: 20px; }
+  .about img { width: 60vw; }
   .controls { row-gap: 10px; }
   .controls .time { text-align: right; grid-area: 1 / 2; }
   .controls button { padding-block: 16px; margin-top: -8px; }

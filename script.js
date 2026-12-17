@@ -6,7 +6,6 @@ const calm = window.matchMedia('(prefers-reduced-motion: reduce)');
 const list = $('.columns');
 const stage = $('.stage');
 const screen_ = $('.screen');
-const loop = $('.loop');
 const film = $('.film');
 const line = $('.line');
 const controls = $('.controls');
@@ -123,18 +122,58 @@ let shown = -1;
 let current = -1;
 let hideTimer;
 
-const dress = (i) => {
-  const p = projects[i];
-  screen_.style.setProperty('--ratio', p.ratio);
-  screen_.style.backgroundImage = `url("${p.still}")`;
-  if (loop.getAttribute('src') !== p.loop) loop.src = p.loop;
+/* Every project gets its own frame on the canvas. The new one fades in while the old one
+   fades out. The speed is --fade in style.css; FADE only has to be at least as long. */
+const FADE = 1400;
+const canvasBox = $('.show');
+let live = null;
+
+const dropFrame = () => {
+  if (!live) return;
+  const old = live;
+  live = null;
+  old.el.classList.remove('is-on');
+  old.gone = setTimeout(() => { old.video.pause(); old.video.removeAttribute('src'); old.el.remove(); frames.delete(old); }, FADE);
 };
+const frames = new Set();
+const raiseFrame = (i) => {
+  if (live?.i === i) return;
+  dropFrame();
+  // Back on a project that is still fading out: turn it around instead of starting over.
+  const again = [...frames].find((frame) => frame.i === i);
+  if (again) {
+    clearTimeout(again.gone);
+    live = again;
+    again.el.classList.add('is-on');
+    if (!calm.matches) again.video.play().catch(() => {});
+    return;
+  }
+  const p = projects[i];
+  const el = document.createElement('div');
+  const video = document.createElement('video');
+  el.className = 'frame';
+  el.style.setProperty('--ratio', p.ratio);
+  el.style.backgroundImage = `url("${p.still}")`;
+  Object.assign(video, { muted: true, loop: true, playsInline: true, src: p.loop });
+  video.setAttribute('aria-hidden', 'true');
+  el.append(video);
+  screen_.before(el);
+  const frame = { i, el, video };
+  frames.add(frame);
+  live = frame;
+  // Start the fade once the film is moving, or on the still image if it is slow to load.
+  const start = () => { el.offsetWidth; if (live === frame) el.classList.add('is-on'); };
+  if (calm.matches) return start();
+  video.addEventListener('playing', () => { el.classList.add('has-video'); start(); }, { once: true });
+  setTimeout(start, 400);
+  video.play().catch(() => {});
+};
+
 const show = (i) => {
   clearTimeout(hideTimer);
-  if (view !== 'work' || shown === i) return;
+  if (view === 'film' || shown === i) return;
   shown = i;
-  dress(i);
-  if (!calm.matches) loop.play().catch(() => {});
+  raiseFrame(i);
   body.classList.add('is-showing');
   list.querySelectorAll('.item').forEach((item) => item.classList.toggle('is-on', Number(item.firstElementChild.dataset.i) === i));
 };
@@ -144,7 +183,7 @@ const hide = () => {
     shown = -1;
     body.classList.remove('is-showing');
     list.querySelectorAll('.is-on').forEach((item) => item.classList.remove('is-on'));
-    if (view !== 'film') loop.pause();
+    if (view !== 'film') dropFrame();
   }, 120);
 };
 const buttonAt = (event) => event.target.closest('button[data-i]');
@@ -192,7 +231,7 @@ const render = (name) => {
   view = next;
   current = index;
   body.dataset.view = view;
-  list.inert = view !== 'work';
+  list.inert = view === 'film';
   controls.inert = view !== 'film';
   about.inert = view !== 'about';
   document.querySelectorAll('[data-nav]').forEach((a) => {
@@ -210,8 +249,8 @@ const render = (name) => {
 
   if (view === 'film') {
     const p = projects[index];
-    dress(index);
-    if (!calm.matches) loop.play().catch(() => {});
+    raiseFrame(index);
+    screen_.style.setProperty('--ratio', p.ratio);
     $('[data-name]').textContent = p.name;
     $('[data-role]').textContent = p.role;
     document.querySelectorAll('[data-note].controls-note, .controls i').forEach((el) => { el.textContent = p.note; });
@@ -226,7 +265,7 @@ const render = (name) => {
   } else {
     film.removeAttribute('src');
     film.load();
-    loop.pause();
+    dropFrame();
     document.title = 'HANS';
     line.removeAttribute('role');
     line.removeAttribute('aria-label');
@@ -260,7 +299,7 @@ const updatePlayer = () => {
 const toggle = () => { film.paused ? film.play().catch(() => {}) : film.pause(); };
 const seek = (time) => { if (film.duration) film.currentTime = Math.min(Math.max(time, 0), film.duration - .05); };
 ['play', 'pause', 'timeupdate', 'loadedmetadata'].forEach((type) => film.addEventListener(type, updatePlayer));
-film.addEventListener('playing', () => { film.classList.add('is-ready'); loop.pause(); });
+film.addEventListener('playing', () => { film.classList.add('is-ready'); live?.video.pause(); });
 playButton.addEventListener('click', toggle);
 screen_.addEventListener('click', toggle);
 $('[data-close]').addEventListener('click', () => go('work'));
@@ -288,7 +327,7 @@ document.addEventListener('keydown', (event) => {
     if (key === 'ArrowRight') seek(film.currentTime + 2);
     else if (key === 'ArrowLeft') seek(film.currentTime - 2);
     else if (key === ' ' && !event.target.closest('button, a')) { event.preventDefault(); toggle(); }
-  } else if (view === 'work') {
+  } else {
     if (key === 'ArrowDown' && pointed) pointed.push += 600;
     else if (key === 'ArrowUp' && pointed) pointed.push -= 600;
   }
@@ -299,7 +338,7 @@ let last = performance.now();
 const frame = (now) => {
   const dt = Math.min((now - last) / 1000, .05);
   last = now;
-  if (view === 'work') moveColumns(dt, now);
+  if (view !== 'film') moveColumns(dt, now);
   // Smoother than the film's own time events, which come four times a second.
   if (view === 'film' && film.duration) line.style.setProperty('--played', film.currentTime / film.duration);
   requestAnimationFrame(frame);

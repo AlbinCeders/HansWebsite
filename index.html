@@ -12,13 +12,13 @@
   <meta name="twitter:card" content="summary" />
   <title>HANS</title>
   <link rel="icon" type="image/png" href="assets/hans-cursor.png" />
-  <link rel="stylesheet" href="style.css" />
+  <link rel="stylesheet" href="style.css?v=8" />
 </head>
 <body class="home is-intro" data-view="work">
 
   <header class="bar">
-    <a class="bar-logo" href="#work" data-nav="home" aria-label="HANS"><img src="assets/hans-logo.svg" alt="" /></a>
     <a class="bar-work" href="#work" data-nav="work">Work</a>
+    <a class="bar-mail" href="mailto:hello@hansworks.co">hello@hansworks.co</a>
     <a class="bar-about" href="#about" data-nav="about">About</a>
   </header>
 
@@ -27,17 +27,20 @@
 
     <!-- The white canvas above the line: empty, the film you point at / open, or the about text -->
     <section class="stage" aria-label="Film">
+      <!-- script.js adds one .frame here per project you point at, so they can fade into each other -->
       <div class="show">
         <div class="screen">
-          <video class="loop" muted loop playsinline preload="none" aria-hidden="true" tabindex="-1"></video>
           <video class="film" playsinline preload="none"></video>
         </div>
       </div>
       <div class="about" inert>
-        <p>HANS is a sound production company based in Stockholm.</p>
-        <p>Music, Sound Design, Concept,<br>Sonic Identity &amp; Sonic Logos, Mix &amp; Master.</p>
-        <p><a href="mailto:hello@hansworks.co">hello@hansworks.co</a></p>
-        <p>© <span id="year"></span> HANS</p>
+        <img src="assets/hans-logo-large.svg" alt="HANS" />
+        <div>
+          <p>HANS is a sound production company based in Stockholm.</p>
+          <p>Music, Sound Design, Concept,<br>Sonic Identity &amp; Sonic Logos, Mix &amp; Master.</p>
+          <p><a href="mailto:hello@hansworks.co">hello@hansworks.co</a></p>
+          <p>© <span id="year"></span> HANS</p>
+        </div>
       </div>
       <!-- The line. When a film is open it is also the timeline: click or drag to move in the film. -->
       <div class="line"><i></i></div>
@@ -99,10 +102,8 @@
       <p class="controls-end"><button type="button" data-next>Next film</button><button type="button" data-close>Close</button></p>
     </div>
 
-    <!-- Takes the place of the columns on About -->
-    <img class="logo" src="assets/hans-logo-large.svg" alt="HANS" />
   </main>
 
-  <script src="script.js"></script>
+  <script src="script.js?v=8"></script>
 </body>
 </html>
